@@ -1,0 +1,75 @@
+{
+	"name": "safeai-takehome",
+	"version": "0.0.0",
+	"private": "true",
+	"description": "This is a repository which contains submission code by Omkar for take home assignment for SafeAI",
+	"homepage": "https://github.com/Omkaragrawal/safeai-takehome#readme",
+	"bugs": {
+		"url": "https://github.com/Omkaragrawal/safeai-takehome/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Omkaragrawal/safeai-takehome.git"
+	},
+	"license": "Unlicense",
+	"author": "OMKAR AGRAWAL <omkaragrawal.dev>",
+	"type": "module",
+	"scripts": {
+		"commit": "git-cz",
+		"dev": "tsx watch src/index.ts",
+		"format": "prettier --write .",
+		"prepare": "node .husky/install.mjs",
+		"release": "standard-version",
+		"start": "tsx src/index.ts",
+		"test": "echo \"Error: no test specified\" && exit 1",
+		"typecheck": "tsc --noEmit"
+	},
+	"allowScripts": {
+		"esbuild@0.28.2": true
+	},
+	"config": {
+		"commitizen": {
+			"path": "./node_modules/cz-conventional-changelog"
+		}
+	},
+	"dependencies": {
+		"cors": "^2.8.6",
+		"express": "^5.3.0",
+		"morgan": "^1.12.1"
+	},
+	"devDependencies": {
+		"@commitlint/cli": "^21.3.0",
+		"@commitlint/config-conventional": "^21.3.0",
+		"@eslint/js": "^10.0.1",
+		"@stylistic/eslint-plugin": "^6.0.1",
+		"@types/cors": "^2.8.19",
+		"@types/express": "^5.0.6",
+		"@types/morgan": "^1.9.10",
+		"@types/node": "^26.6.11",
+		"eslint": "^10.16.0",
+		"eslint-config-prettier": "^10.1.9",
+		"eslint-import-resolver-typescript": "^4.4.6",
+		"eslint-plugin-import-x": "^4.19.0",
+		"git-cz": "^4.9.0",
+		"globals": "^17.15.0",
+		"husky": "^9.1.7",
+		"lint-staged": "^17.7.0",
+		"prettier": "^3.10.2",
+		"sort-package-json": "^4.1.0",
+		"standard-version": "^9.5.0",
+		"tsx": "^4.23.15",
+		"typescript": "^6.0.3",
+		"typescript-eslint": "^8.74.0"
+	},
+	"engines": {
+		"node": ">=26.14.0",
+		"npm": ">=11.21.3"
+	},
+	"devEngines": {
+		"packageManager": {
+			"name": "npm",
+			"version": "^11.20.0",
+			"onFail": "error"
+		}
+	}
+}
