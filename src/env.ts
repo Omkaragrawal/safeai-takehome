@@ -8,36 +8,50 @@ const defaultedKeys = [
 	EnvKey.DB_CLIENT,
 	EnvKey.PGHOST,
 	EnvKey.PGPORT,
-	EnvKey.SQLITE_FILE,
 ] as const;
 
-const EnvSchema = z
-	.object({
-		[EnvKey.NODE_ENV]: z.string().trim().toLowerCase().default('development'),
-		[EnvKey.PORT]: z.coerce.number().int().min(1).max(65535).default(3000),
-		[EnvKey.DB_CLIENT]: z.string().trim().toLowerCase().default('sqlite'),
-		[EnvKey.PG_URL]: z.string().trim().min(1).optional(),
-		[EnvKey.PGHOST]: z.string().trim().default('localhost'),
-		[EnvKey.PGPORT]: z.coerce.number().int().min(1).max(65535).default(5432),
-		[EnvKey.PGUSER]: z.string().trim().min(1).optional(),
-		[EnvKey.PGPASSWORD]: z.string().trim().min(1).optional(),
-		[EnvKey.PGDATABASE]: z.string().trim().min(1).optional(),
-		[EnvKey.SQLITE_FILE]: z.string().trim().default('./dev.sqlite3'),
-	})
-	.superRefine((value, ctx) => {
-		if (value[EnvKey.DB_CLIENT] === 'sqlite' || value[EnvKey.PG_URL]) {
-			return;
+// A blank/whitespace env var counts as unset: drop those entries (plain objects
+// only; arrays and non-objects pass through so z.object still rejects them, e.g.
+// []) so each key's default or `.optional()` applies instead of an empty string.
+export const EnvSchema = z.preprocess(
+	(input) => {
+		if (typeof input !== 'object' || input === null || Array.isArray(input)) {
+			return input;
 		}
-		for (const key of [EnvKey.PGUSER, EnvKey.PGPASSWORD, EnvKey.PGDATABASE]) {
-			if (!value[key]) {
-				ctx.addIssue({
-					code: 'custom',
-					path: [key],
-					message: 'required when DB_CLIENT=pg and PG_URL is not set',
-				});
+		return Object.fromEntries(
+			Object.entries(input as Record<string, unknown>).filter(
+				([, value]) => typeof value !== 'string' || value.trim() !== '',
+			),
+		);
+	},
+	z
+		.object({
+			[EnvKey.NODE_ENV]: z.string().trim().toLowerCase().default('development'),
+			[EnvKey.PORT]: z.coerce.number().int().min(1).max(65535).default(3000),
+			[EnvKey.DB_CLIENT]: z.string().trim().toLowerCase().default('sqlite'),
+			[EnvKey.PG_URL]: z.string().trim().min(1).optional(),
+			[EnvKey.PGHOST]: z.string().trim().default('localhost'),
+			[EnvKey.PGPORT]: z.coerce.number().int().min(1).max(65535).default(5432),
+			[EnvKey.PGUSER]: z.string().trim().min(1).optional(),
+			[EnvKey.PGPASSWORD]: z.string().trim().min(1).optional(),
+			[EnvKey.PGDATABASE]: z.string().trim().min(1).optional(),
+			[EnvKey.SQLITE_FILE]: z.string().trim().optional(),
+		})
+		.superRefine((value, ctx) => {
+			if (value[EnvKey.DB_CLIENT] === 'sqlite' || value[EnvKey.PG_URL]) {
+				return;
 			}
-		}
-	});
+			for (const key of [EnvKey.PGUSER, EnvKey.PGPASSWORD, EnvKey.PGDATABASE]) {
+				if (!value[key]) {
+					ctx.addIssue({
+						code: 'custom',
+						path: [key],
+						message: 'required when DB_CLIENT=pg and PG_URL is not set',
+					});
+				}
+			}
+		}),
+);
 
 export type Env = z.infer<typeof EnvSchema>;
 
@@ -55,8 +69,9 @@ const loadEnv = (): Env => {
 	}
 
 	const parsed = result.data;
+	// A default was applied where the raw var was unset: undefined or blank.
 	const defaulted = defaultedKeys
-		.filter((key) => process.env[key] === undefined)
+		.filter((key) => !process.env[key]?.trim())
 		.map((key) => `${key}=${String(parsed[key])}`);
 	if (defaulted.length > 0) {
 		console.warn(
