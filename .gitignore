@@ -162,3 +162,6 @@ vite.config.ts.timestamp-*
 AGENTS.md
 CLAUDE.md
 MISTAKES.md
+# LLM workflow files
+scratchpad/
+.claude/agents/

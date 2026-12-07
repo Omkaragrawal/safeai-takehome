@@ -1,17 +1,6 @@
 import { z } from 'zod';
 
-export enum EnvKey {
-	NODE_ENV = 'NODE_ENV',
-	PORT = 'PORT',
-	DB_CLIENT = 'DB_CLIENT',
-	PG_URL = 'PG_URL',
-	PGHOST = 'PGHOST',
-	PGPORT = 'PGPORT',
-	PGUSER = 'PGUSER',
-	PGPASSWORD = 'PGPASSWORD',
-	PGDATABASE = 'PGDATABASE',
-	SQLITE_FILE = 'SQLITE_FILE',
-}
+import { EnvKey } from 'types/enums/env';
 
 const defaultedKeys = [
 	EnvKey.NODE_ENV,
