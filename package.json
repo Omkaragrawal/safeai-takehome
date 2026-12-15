@@ -42,6 +42,7 @@
 		"typecheck": "tsc --noEmit"
 	},
 	"allowScripts": {
+		"better-sqlite3@13.2.0": false,
 		"esbuild@0.28.2": true
 	},
 	"config": {
