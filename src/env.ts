@@ -28,7 +28,12 @@ export const EnvSchema = z.preprocess(
 		.object({
 			[EnvKey.NODE_ENV]: z.string().trim().toLowerCase().default('development'),
 			[EnvKey.PORT]: z.coerce.number().int().min(1).max(65535).default(3000),
-			[EnvKey.DB_CLIENT]: z.string().trim().toLowerCase().default('sqlite'),
+			[EnvKey.DB_CLIENT]: z
+				.string()
+				.trim()
+				.toLowerCase()
+				.pipe(z.enum(['sqlite', 'pg']))
+				.default('sqlite'),
 			[EnvKey.PG_URL]: z.string().trim().min(1).optional(),
 			[EnvKey.PGHOST]: z.string().trim().default('localhost'),
 			[EnvKey.PGPORT]: z.coerce.number().int().min(1).max(65535).default(5432),

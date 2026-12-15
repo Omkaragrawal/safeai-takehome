@@ -165,3 +165,4 @@ MISTAKES.md
 # LLM workflow files
 scratchpad/
 .claude/agents/
+.vscode/

@@ -26,7 +26,9 @@ export const alias = readdirSync(srcDir, { withFileTypes: true })
 export default defineConfig({
 	test: {
 		include: ['tests/**/*.test.ts'],
-		env: { DB_CLIENT: 'sqlite', NODE_ENV: 'test' },
+		// A blank SQLITE_FILE means in-memory; a shell SQLITE_FILE must never reach
+		// tests, because test setup deletes rows.
+		env: { DB_CLIENT: 'sqlite', NODE_ENV: 'test', SQLITE_FILE: '' },
 	},
 	resolve: { alias },
 });

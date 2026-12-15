@@ -1,12 +1,13 @@
-import { env } from './env.ts';
-import express, { type Express, type Request, type Response } from 'express';
+import { env } from 'env';
 
-const app: Express = express();
-app.use(express.json());
+import { createApp } from 'app';
+import { db } from 'database/index';
 
-app.get('/', (req: Request, res: Response) => {
-	console.warn(req.body ?? 'No Request body');
-	res.send('Hello World!');
+// env is imported first, so the environment is validated before anything starts.
+// Every boot migrates and seeds (the seed is idempotent), then serves.
+await db.migrate.latest();
+await db.seed.run();
+
+createApp().listen(env.PORT, () => {
+	console.warn(`[server] listening on port ${env.PORT}`);
 });
-
-app.listen(env.PORT);

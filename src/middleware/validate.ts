@@ -2,15 +2,13 @@ import type { NextFunction, Request, RequestHandler, Response } from 'express';
 
 import { z } from 'zod';
 
-// Validates and sanitizes req.body against a Zod schema: strips unknown keys,
-// coerces types and applies defaults, then replaces req.body with the clean data.
-// On failure responds 400 with a flattened error map. Works for a single object
-// or an array of objects (z.array(...)).
+// Validates req.body against a Zod schema, then replaces it with the clean data.
+// On failure passes the ZodError to next() so the error handler owns the response.
 export function validateBody(schema: z.ZodType): RequestHandler {
-	return (req: Request, res: Response, next: NextFunction): void => {
+	return (req: Request, _res: Response, next: NextFunction): void => {
 		const result = schema.safeParse(req.body);
 		if (!result.success) {
-			res.status(400).json({ errors: z.flattenError(result.error) });
+			next(result.error);
 			return;
 		}
 		req.body = result.data;

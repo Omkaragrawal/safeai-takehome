@@ -80,6 +80,11 @@ describe('EnvSchema parsing', () => {
 		expect(EnvSchema.safeParse({ DB_CLIENT: 'pg' }).success).toBe(false);
 	});
 
+	it('T1-42 accepts only sqlite or pg for DB_CLIENT, case-insensitively', () => {
+		expect(EnvSchema.parse({ DB_CLIENT: ' SQLite ' }).DB_CLIENT).toBe('sqlite');
+		expect(EnvSchema.safeParse({ DB_CLIENT: 'mysql' }).success).toBe(false);
+	});
+
 	it('T1-36 reads "3000.0" as the whole number 3000', () => {
 		expect(EnvSchema.parse({ PORT: '3000.0' }).PORT).toBe(3000);
 	});
