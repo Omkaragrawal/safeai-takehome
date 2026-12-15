@@ -6,6 +6,7 @@ import morgan from 'morgan';
 import responseTime from 'response-time';
 
 import { errorHandler, notFoundHandler } from 'middleware/errorHandler';
+import { AccountsRouter } from 'routers/AccountsRouter';
 
 // Builds the Express app: security, compression, timing and logging, JSON parsing,
 // then the shared 404 and problem+json error handlers.
@@ -17,6 +18,7 @@ export const createApp = (): Express => {
 	app.use(morgan(':method :url :status :res[x-response-time]'));
 	app.use(cors());
 	app.use(express.json());
+	app.use('/accounts', AccountsRouter);
 	app.use(notFoundHandler);
 	app.use(errorHandler);
 	return app;
