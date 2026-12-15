@@ -154,7 +154,8 @@ A valid key is 1–255 visible ASCII characters (`0x21`–`0x7E`).
 ## W5 — Concurrency (money is never created or lost)
 
 Fire every request of a case at once (`Promise.all` against one app). After each case: (I), no 5xx reply,
-and the number of 201s equals the number of records created.
+and the number of distinct 201 bodies equals the number of records created (replays of one key repeat one
+body, so W5-07's 20 replies count once).
 
 | ID    | Source | Case                                  | Setup and requests                                                       | Expect                                                                                    |
 | ----- | ------ | ------------------------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
