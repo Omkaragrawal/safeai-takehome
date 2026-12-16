@@ -1,7 +1,15 @@
 import { BaseRepository } from 'repositories/baseRepository';
-import type { Transfer, TransferInsert } from 'types/database/transfer';
+import type {
+	Transfer,
+	TransferInsert,
+	TransferUpdate,
+} from 'types/database/transfer';
 
-class TransferRepository extends BaseRepository<Transfer, TransferInsert> {
+class TransferRepository extends BaseRepository<
+	Transfer,
+	TransferInsert,
+	TransferUpdate
+> {
 	protected override readonly table = 'transfers';
 
 	protected override readonly bigintColumns = [
@@ -17,6 +25,7 @@ class TransferRepository extends BaseRepository<Transfer, TransferInsert> {
 		insert: 'transfers.insert',
 		insertMany: 'transfers.insertMany',
 		findById: 'transfers.findById',
+		findByIds: 'transfers.findByIds',
 	} as const;
 }
 

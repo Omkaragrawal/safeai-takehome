@@ -21,16 +21,19 @@ class TransferService extends BaseService {
 		if (fromAccountId === toAccountId) {
 			throw new AppError(ErrorCodes.SAME_ACCOUNT_TRANSFER);
 		}
+		// Knex rolls back when the handler throws or rejects.
 		return executor.transaction(async (trx) => {
-			const source = await accountRepository.findById(trx, fromAccountId);
-			if (source === undefined) {
+			const accounts = await accountRepository.findByIds(trx, [
+				fromAccountId,
+				toAccountId,
+			]);
+			if (!accounts.some((account) => account.id === fromAccountId)) {
 				throw new AppError(
 					ErrorCodes.ACCOUNT_NOT_FOUND,
 					'Unknown fromAccountId',
 				);
 			}
-			const destination = await accountRepository.findById(trx, toAccountId);
-			if (destination === undefined) {
+			if (!accounts.some((account) => account.id === toAccountId)) {
 				throw new AppError(ErrorCodes.ACCOUNT_NOT_FOUND, 'Unknown toAccountId');
 			}
 
@@ -52,14 +55,15 @@ class TransferService extends BaseService {
 				throw new AppError(ErrorCodes.BALANCE_LIMIT_EXCEEDED);
 			}
 
-			const debit = await ledgerEntryRepository.insert(trx, {
-				account_id: fromAccountId,
-				amount: -amount,
-			});
-			const credit = await ledgerEntryRepository.insert(trx, {
-				account_id: toAccountId,
-				amount,
-			});
+			const entries = await ledgerEntryRepository.insertMany(trx, [
+				{ account_id: fromAccountId, amount: -amount },
+				{ account_id: toAccountId, amount },
+			]);
+			const debit = entries.find((entry) => entry.account_id === fromAccountId);
+			const credit = entries.find((entry) => entry.account_id === toAccountId);
+			if (debit === undefined || credit === undefined) {
+				throw new AppError(ErrorCodes.INTERNAL);
+			}
 			return transferRepository.insert(trx, {
 				from_account_id: fromAccountId,
 				to_account_id: toAccountId,

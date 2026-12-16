@@ -6,6 +6,10 @@ export type Transfer = {
 	debit_ledger_entry_id: bigint;
 	credit_ledger_entry_id: bigint;
 	created_at: string | Date;
+	updated_at: string | Date;
 };
 
-export type TransferInsert = Omit<Transfer, 'created_at'>;
+export type TransferInsert = Omit<Transfer, 'created_at' | 'updated_at'>;
+
+// Transfers are append-only (ADR 0001).
+export type TransferUpdate = Record<string, never>;

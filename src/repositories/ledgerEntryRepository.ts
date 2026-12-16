@@ -22,6 +22,7 @@ class LedgerEntryRepository extends BaseRepository<
 		insert: 'ledgerEntries.insert',
 		insertMany: 'ledgerEntries.insertMany',
 		findById: 'ledgerEntries.findById',
+		findByIds: 'ledgerEntries.findByIds',
 	} as const;
 }
 

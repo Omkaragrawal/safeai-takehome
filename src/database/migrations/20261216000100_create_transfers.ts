@@ -16,7 +16,7 @@ export async function up(knex: Knex): Promise<void> {
 			.notNullable()
 			.unique()
 			.references('ledger_entries.id');
-		table.timestamp('created_at').notNullable().defaultTo(knex.fn.now());
+		table.timestamps(true, true);
 		table.check('amount > 0');
 		table.check('from_account_id <> to_account_id');
 		table.check('debit_ledger_entry_id <> credit_ledger_entry_id');
