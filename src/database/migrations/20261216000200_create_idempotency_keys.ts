@@ -7,7 +7,7 @@ export async function up(knex: Knex): Promise<void> {
 		table.integer('response_status').notNullable();
 		table.text('response_content_type').notNullable();
 		table.text('response_body').notNullable();
-		table.timestamp('created_at').notNullable().defaultTo(knex.fn.now());
+		table.timestamps(true, true);
 	});
 }
 
