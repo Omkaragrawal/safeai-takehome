@@ -1,7 +1,15 @@
 import { BaseRepository } from 'repositories/baseRepository';
-import type { Deposit, DepositInsert } from 'types/database/deposit';
+import type {
+	Deposit,
+	DepositInsert,
+	DepositUpdate,
+} from 'types/database/deposit';
 
-class DepositRepository extends BaseRepository<Deposit, DepositInsert> {
+class DepositRepository extends BaseRepository<
+	Deposit,
+	DepositInsert,
+	DepositUpdate
+> {
 	protected override readonly table = 'deposits';
 
 	protected override readonly bigintColumns = [

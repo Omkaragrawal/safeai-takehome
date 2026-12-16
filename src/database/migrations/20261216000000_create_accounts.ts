@@ -5,14 +5,14 @@ export async function up(knex: Knex): Promise<void> {
 		table.bigInteger('id').notNullable().primary();
 		table.text('name').notNullable();
 		table.bigInteger('balance').notNullable().defaultTo(0);
-		table.timestamp('created_at').notNullable().defaultTo(knex.fn.now());
+		table.timestamps(true, true);
 		table.check('balance >= 0');
 	});
 	await knex.schema.createTable('ledger_entries', (table) => {
 		table.bigInteger('id').notNullable().primary();
 		table.bigInteger('account_id').notNullable().references('accounts.id');
 		table.bigInteger('amount').notNullable();
-		table.timestamp('created_at').notNullable().defaultTo(knex.fn.now());
+		table.timestamps(true, true);
 		table.check('amount <> 0');
 		table.index('account_id');
 	});
@@ -25,7 +25,7 @@ export async function up(knex: Knex): Promise<void> {
 			.notNullable()
 			.unique()
 			.references('ledger_entries.id');
-		table.timestamp('created_at').notNullable().defaultTo(knex.fn.now());
+		table.timestamps(true, true);
 		table.check('amount > 0');
 		table.index('account_id');
 	});

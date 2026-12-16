@@ -1,16 +1,10 @@
 import type { NextFunction, Request, Response } from 'express';
 
 import { AppError } from 'errors/AppError';
+import { serializeAccount } from 'helpers/serializers';
 import { accountSchemas } from 'schemas/accountSchemas';
 import { accountService } from 'services/accountService';
-import type { Account } from 'types/database/account';
 import type { AccountResponse, CreateAccountBody } from 'types/http/account';
-
-const serializeAccount = ({ id, name, balance }: Account): AccountResponse => ({
-	id: id.toString(),
-	name,
-	balance: balance.toString(),
-});
 
 export const accountController = {
 	async create(

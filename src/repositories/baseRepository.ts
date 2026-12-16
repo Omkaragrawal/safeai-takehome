@@ -39,6 +39,7 @@ export abstract class Repository {
 export abstract class BaseRepository<
 	TRow extends { id: bigint },
 	TInsert extends { id: bigint },
+	TUpdate,
 > extends Repository {
 	protected abstract readonly table: string;
 
@@ -50,6 +51,15 @@ export abstract class BaseRepository<
 		insertMany: RepositoryCode;
 		findById: RepositoryCode;
 	};
+
+	// Every UPDATE must go through this helper so it sets updated_at in one place.
+	protected stampUpdate(
+		executor: Knex,
+		changes: TUpdate extends Record<string, never> ? never
+		:	{ [Column in keyof TUpdate]: TUpdate[Column] | Knex.Raw },
+	): typeof changes & { updated_at: Knex.Raw } {
+		return { ...changes, updated_at: executor.fn.now() };
+	}
 
 	public insertMany(
 		executor: Knex,

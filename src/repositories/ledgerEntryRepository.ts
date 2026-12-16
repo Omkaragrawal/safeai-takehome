@@ -2,11 +2,13 @@ import { BaseRepository } from 'repositories/baseRepository';
 import type {
 	LedgerEntry,
 	LedgerEntryInsert,
+	LedgerEntryUpdate,
 } from 'types/database/ledgerEntry';
 
 class LedgerEntryRepository extends BaseRepository<
 	LedgerEntry,
-	LedgerEntryInsert
+	LedgerEntryInsert,
+	LedgerEntryUpdate
 > {
 	protected override readonly table = 'ledger_entries';
 

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const maxInt64 = BigInt('9223372036854775807');
+import { MAX_INT64 } from 'types/constants/database';
 
 const boundedDigits = (pattern: RegExp): z.ZodType<bigint, string> =>
 	z
@@ -8,7 +8,7 @@ const boundedDigits = (pattern: RegExp): z.ZodType<bigint, string> =>
 		.max(19)
 		.regex(pattern)
 		.transform(BigInt)
-		.pipe(z.bigint().max(maxInt64));
+		.pipe(z.bigint().max(MAX_INT64));
 
 export const accountSchemas = {
 	create: z.object({

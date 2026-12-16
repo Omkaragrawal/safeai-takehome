@@ -1,7 +1,15 @@
 import { BaseRepository } from 'repositories/baseRepository';
-import type { Account, AccountInsert } from 'types/database/account';
+import type {
+	Account,
+	AccountInsert,
+	AccountUpdate,
+} from 'types/database/account';
 
-class AccountRepository extends BaseRepository<Account, AccountInsert> {
+class AccountRepository extends BaseRepository<
+	Account,
+	AccountInsert,
+	AccountUpdate
+> {
 	protected override readonly table = 'accounts';
 
 	protected override readonly bigintColumns = ['id', 'balance'] as const;
