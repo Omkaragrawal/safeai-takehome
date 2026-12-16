@@ -27,7 +27,7 @@ export const EnvSchema = z.preprocess(
 	z
 		.object({
 			[EnvKey.NODE_ENV]: z.string().trim().toLowerCase().default('development'),
-			[EnvKey.PORT]: z.coerce.number().int().min(1).max(65535).default(3000),
+			[EnvKey.PORT]: z.coerce.number().int().min(0).max(65535).default(3000),
 			[EnvKey.DB_CLIENT]: z
 				.string()
 				.trim()

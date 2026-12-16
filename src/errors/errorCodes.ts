@@ -24,4 +24,9 @@ export const ErrorCodes = {
 		title: 'Unprocessable Content',
 		status: 422,
 	},
+	UNSUPPORTED_MEDIA_TYPE: {
+		code: '010',
+		title: 'Unsupported Media Type',
+		status: 415,
+	},
 } as const satisfies Record<string, ErrorCode>;

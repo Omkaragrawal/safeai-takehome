@@ -9,15 +9,22 @@ const clean = (value: string | undefined): string | undefined => {
 };
 
 const client = (clean(process.env.DB_CLIENT) ?? 'sqlite').toLowerCase();
+if (client !== 'sqlite' && client !== 'pg') {
+	throw new Error('DB_CLIENT must be sqlite or pg');
+}
 
+const nodeEnv = clean(process.env.NODE_ENV)?.toLowerCase();
 const sqliteFile =
 	clean(process.env.SQLITE_FILE) ??
-	(clean(process.env.NODE_ENV) === 'test' ? ':memory:' : './wallet.sqlite3');
+	(nodeEnv === 'test' ? ':memory:' : './wallet.sqlite3');
+const pgPort = Number(clean(process.env.PGPORT) ?? 5432);
 
 export const parseInt8 = (value: string): bigint => BigInt(value);
 
 if (client === 'pg') {
-	pg.types.setTypeParser(pg.types.builtins.NUMERIC, (value) => Number(value));
+	if (!Number.isInteger(pgPort) || pgPort < 1 || pgPort > 65535) {
+		throw new Error('PGPORT must be an integer between 1 and 65535');
+	}
 	pg.types.setTypeParser(pg.types.builtins.INT8, parseInt8);
 }
 
@@ -43,7 +50,7 @@ const config: Knex.Config =
 			client: 'pg',
 			connection: clean(process.env.PG_URL) ?? {
 				host: clean(process.env.PGHOST) ?? 'localhost',
-				port: Number(clean(process.env.PGPORT) ?? 5432),
+				port: pgPort,
 				user: clean(process.env.PGUSER),
 				password: clean(process.env.PGPASSWORD),
 				database: clean(process.env.PGDATABASE),
