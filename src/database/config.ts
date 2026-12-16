@@ -10,7 +10,9 @@ const clean = (value: string | undefined): string | undefined => {
 
 const client = (clean(process.env.DB_CLIENT) ?? 'sqlite').toLowerCase();
 
-const sqliteFile = clean(process.env.SQLITE_FILE) ?? ':memory:';
+const sqliteFile =
+	clean(process.env.SQLITE_FILE) ??
+	(clean(process.env.NODE_ENV) === 'test' ? ':memory:' : './wallet.sqlite3');
 
 export const parseInt8 = (value: string): bigint => BigInt(value);
 
@@ -52,9 +54,10 @@ const config: Knex.Config =
 			client: 'better-sqlite3',
 			connection: { filename: sqliteFile },
 			useNullAsDefault: true,
-			// :memory: data lives in one connection; pin the pool to it (knex's SQLite default, made explicit)
+			// Idempotency relies on one SQLite connection queueing transactions.
 			pool: {
-				...(sqliteFile === ':memory:' ? { min: 1, max: 1 } : {}),
+				min: 1,
+				max: 1,
 				afterCreate: (
 					connection: { pragma: (statement: string) => unknown },
 					done: (error: unknown, connection: unknown) => void,
