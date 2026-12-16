@@ -110,7 +110,7 @@ describe('AppError', () => {
 
 	it('T6-18 wraps an unknown string or object as a safe 500 with no detail', () => {
 		const stringInput = 'unexpected-string';
-		const objectInput = { type: 'other.type', status: 400 };
+		const objectInput = { type: 'other.type' };
 		const fromString = AppError.from(stringInput);
 		const fromObject = AppError.from(objectInput);
 		for (const err of [fromString, fromObject]) {

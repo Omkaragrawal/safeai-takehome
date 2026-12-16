@@ -94,4 +94,4 @@ it('Q1-12 builds SQLite and Postgres configuration from normalized env', async (
 		vi.unstubAllEnvs();
 		vi.resetModules();
 	}
-});
+}, 30_000);

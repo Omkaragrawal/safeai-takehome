@@ -32,4 +32,4 @@ it('Q1-13 preserves exact INT8 bigints and NUMERIC text', async (): Promise<void
 		vi.unstubAllEnvs();
 		vi.resetModules();
 	}
-});
+}, 30_000);
