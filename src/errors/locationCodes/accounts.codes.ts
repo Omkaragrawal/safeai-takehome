@@ -15,6 +15,7 @@ export const accountRepositoryCodes = {
 	'accounts.insertMany': '0102',
 	'accounts.findById': '0103',
 	'accounts.addToBalance': '0104',
+	'accounts.subtractFromBalance': '0105',
 	'ledgerEntries.insert': '0201',
 	'ledgerEntries.insertMany': '0202',
 	'ledgerEntries.findById': '0203',
