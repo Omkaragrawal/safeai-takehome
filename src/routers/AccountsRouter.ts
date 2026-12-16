@@ -12,3 +12,8 @@ AccountsRouter.post(
 	accountController.create,
 );
 AccountsRouter.get('/:id', accountController.getById);
+AccountsRouter.post(
+	'/:id/deposits',
+	validateBody(accountSchemas.deposit),
+	accountController.deposit,
+);

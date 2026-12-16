@@ -16,4 +16,5 @@ export const accountSchemas = {
 		startingBalance: boundedDigits(/^(0|[1-9][0-9]*)$/).default(BigInt(0)),
 	}),
 	id: boundedDigits(/^[1-9][0-9]*$/),
+	deposit: z.object({ amount: boundedDigits(/^[1-9][0-9]*$/) }),
 };

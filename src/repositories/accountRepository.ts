@@ -1,3 +1,6 @@
+import type { Knex } from 'knex';
+
+import { withContext } from 'errors/withContext';
 import { BaseRepository } from 'repositories/baseRepository';
 import type {
 	Account,
@@ -19,6 +22,22 @@ class AccountRepository extends BaseRepository<
 		insertMany: 'accounts.insertMany',
 		findById: 'accounts.findById',
 	} as const;
+
+	@withContext('accounts.addToBalance')
+	public async addToBalance(
+		executor: Knex.Transaction,
+		id: bigint,
+		{ amount, ceiling }: { amount: bigint; ceiling: bigint },
+	): Promise<bigint | undefined> {
+		const rows = await executor(this.table)
+			.whereRaw('id = ? AND balance <= ?', [id.toString(), ceiling.toString()])
+			.update({ balance: executor.raw('balance + ?', [amount.toString()]) })
+			.returning<{ balance_text: string }[]>(
+				executor.raw('CAST(balance AS TEXT) AS balance_text'),
+			);
+		const row = rows.at(0);
+		return row === undefined ? undefined : BigInt(row.balance_text);
+	}
 }
 
 export const accountRepository = new AccountRepository();
