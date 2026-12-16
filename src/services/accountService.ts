@@ -19,6 +19,8 @@ class AccountService extends BaseService {
 		{ name, startingBalance }: CreateAccountBody,
 		executor: Knex = db,
 	): Promise<Account> {
+		// Knex rolls back when the handler throws or rejects. An explicit
+		// rollback would attempt a second rollback.
 		return executor.transaction(async (trx): Promise<Account> => {
 			const account = await accountRepository.insert(trx, {
 				name,
@@ -46,6 +48,8 @@ class AccountService extends BaseService {
 		amount: bigint,
 		executor: Knex = db,
 	): Promise<{ deposit: Deposit; balance: bigint }> {
+		// Knex rolls back when the handler throws or rejects. An explicit
+		// rollback would attempt a second rollback.
 		return executor.transaction(async (trx) => {
 			const account = await accountRepository.findById(trx, id);
 			if (account === undefined) {

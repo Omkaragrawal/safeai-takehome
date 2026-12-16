@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 
 import { AppError } from 'errors/AppError';
-import { serializeAccount } from 'helpers/serializers';
+import { serializeAccount, serializeDeposit } from 'helpers/serializers';
 import { accountSchemas } from 'schemas/accountSchemas';
 import { accountService } from 'services/accountService';
 import type {
@@ -48,14 +48,7 @@ export const accountController = {
 				id,
 				req.body.amount,
 			);
-			res
-				.status(201)
-				.json({
-					id: deposit.id.toString(),
-					accountId: deposit.account_id.toString(),
-					amount: deposit.amount.toString(),
-					balance: balance.toString(),
-				});
+			res.status(201).json(serializeDeposit(deposit, balance));
 		} catch (error) {
 			next(AppError.from(error).addContext({ controller: 'accounts.deposit' }));
 		}

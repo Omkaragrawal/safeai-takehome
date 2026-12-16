@@ -31,7 +31,11 @@ class AccountRepository extends BaseRepository<
 	): Promise<bigint | undefined> {
 		const rows = await executor(this.table)
 			.whereRaw('id = ? AND balance <= ?', [id.toString(), ceiling.toString()])
-			.update({ balance: executor.raw('balance + ?', [amount.toString()]) })
+			.update(
+				this.stampUpdate(executor, {
+					balance: executor.raw('balance + ?', [amount.toString()]),
+				}),
+			)
 			.returning<{ balance_text: string }[]>(
 				executor.raw('CAST(balance AS TEXT) AS balance_text'),
 			);
