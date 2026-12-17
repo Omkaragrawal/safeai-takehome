@@ -41,6 +41,15 @@ export const EnvSchema = z.preprocess(
 			[EnvKey.PGPASSWORD]: z.string().trim().min(1).optional(),
 			[EnvKey.PGDATABASE]: z.string().trim().min(1).optional(),
 			[EnvKey.SQLITE_FILE]: z.string().trim().optional(),
+			[EnvKey.CORS_ORIGINS]: z
+				.string()
+				.transform((value) =>
+					value
+						.split(',')
+						.map((origin) => origin.trim())
+						.filter(Boolean),
+				)
+				.optional(),
 		})
 		.superRefine((value, ctx) => {
 			if (value[EnvKey.DB_CLIENT] === 'sqlite' || value[EnvKey.PG_URL]) {
