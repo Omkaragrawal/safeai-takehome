@@ -52,6 +52,32 @@ export async function recordQueries<T>(
 	}
 }
 
+export async function recordQueriesWithBindings<T>(
+	db: Knex,
+	execute: () => PromiseLike<T>,
+): Promise<
+	Awaited<ReturnType<typeof recordQueries<T>>> & {
+		statements: { sql: string; bindings: Knex.RawBinding[] }[];
+	}
+> {
+	const statements: { sql: string; bindings: Knex.RawBinding[] }[] = [];
+	const record = ({
+		sql,
+		bindings = [],
+	}: {
+		sql: string;
+		bindings?: Knex.RawBinding[];
+	}): void => {
+		statements.push({ sql, bindings: [...bindings] });
+	};
+	db.on('query', record);
+	try {
+		return { ...(await recordQueries(db, execute)), statements };
+	} finally {
+		db.removeListener('query', record);
+	}
+}
+
 export function expectQualityProblem(
 	response: Response,
 	suffix: Parameters<typeof expectProblem>[1] | '000' | '003' | '006',
