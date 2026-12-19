@@ -1,10 +1,15 @@
 import type { NextFunction, Request, Response } from 'express';
 
 import { AppError } from 'errors/AppError';
-import { serializeAccount } from 'helpers/serializers';
+import { serializeAccount, serializeDeposit } from 'helpers/serializers';
 import { accountSchemas } from 'schemas/accountSchemas';
 import { accountService } from 'services/accountService';
-import type { AccountResponse, CreateAccountBody } from 'types/http/account';
+import type {
+	AccountResponse,
+	CreateAccountBody,
+	CreateDepositBody,
+	DepositResponse,
+} from 'types/http/account';
 
 export const accountController = {
 	async create(
@@ -30,6 +35,22 @@ export const accountController = {
 			res.status(200).json(serializeAccount(account));
 		} catch (error) {
 			next(AppError.from(error).addContext({ controller: 'accounts.getById' }));
+		}
+	},
+	async deposit(
+		req: Request<{ id: string }, DepositResponse, CreateDepositBody>,
+		res: Response<DepositResponse>,
+		next: NextFunction,
+	): Promise<void> {
+		try {
+			const id = accountSchemas.id.parse(req.params.id);
+			const { deposit, balance } = await accountService.deposit(
+				id,
+				req.body.amount,
+			);
+			res.status(201).json(serializeDeposit(deposit, balance));
+		} catch (error) {
+			next(AppError.from(error).addContext({ controller: 'accounts.deposit' }));
 		}
 	},
 };
