@@ -40,8 +40,8 @@ database is all it needs.
    provider shows (it starts with `postgres://` and holds the user and password), then add
    `?sslmode=require` to its end. Keep it secret: it goes only into Render's dashboard, never into the
    repo. On Render Postgres, copy the **External Database URL** (host ends in `render.com`). The Internal
-   one (host `dpg-…-a`) resolves only for services in the database's region, so from the default Oregon
-   service it fails at boot with `getaddrinfo ENOTFOUND dpg-…-a`.
+   one (host `dpg-…-a`) resolves only for services in the database's region, so from a service in another
+   region it fails at boot with `getaddrinfo ENOTFOUND dpg-…-a`.
 2. **Render.** In the Render dashboard choose **New → Blueprint**, connect this GitHub repository and pick
    the branch to deploy. Render reads `render.yaml` and asks for `PG_URL`: paste the URL from step 1, then
    apply. The service builds the image and starts; its URL looks like `https://safeai-wallet.onrender.com`.
@@ -57,8 +57,11 @@ Things to know about the free tier:
 - It sleeps after 15 minutes without traffic, and the first request after that takes about a minute. A
   free uptime monitor that calls the URL every 10 minutes keeps it awake; one service running all month
   fits in the free 750 hours.
-- The service runs in Render's default region (Oregon). If your Postgres is elsewhere, add a `region:`
-  line to `render.yaml` before creating the Blueprint, so every query does not cross an ocean.
+- `render.yaml` puts the service in Render's `singapore` region, the nearest to the Bangalore Postgres
+  it was deployed with. Set `region:` (`oregon`, `ohio`, `virginia`, `frankfurt` or `singapore`) to the one
+  nearest your database before creating the Blueprint: a transfer makes about 7 database round trips, and
+  with the service in Oregon and the database in Bangalore each took about 250 ms. Render cannot move an
+  existing service, so changing the region means creating the service again.
 - Data lives in Postgres, so it survives restarts, redeploys and sleep.
 
 To run the same image locally against Postgres:
