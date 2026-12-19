@@ -4,6 +4,10 @@ import {
 	accountServiceCodes,
 } from 'errors/locationCodes/accounts.codes';
 import {
+	idempotencyRepositoryCodes,
+	idempotencyServiceCodes,
+} from 'errors/locationCodes/idempotency.codes';
+import {
 	transferControllerCodes,
 	transferRepositoryCodes,
 	transferServiceCodes,
@@ -21,11 +25,13 @@ export const controllerCodes = {
 export const serviceCodes = {
 	default: '0000',
 	...accountServiceCodes,
+	...idempotencyServiceCodes,
 	...transferServiceCodes,
 } as const;
 
 export const repositoryCodes = {
 	default: '0000',
 	...accountRepositoryCodes,
+	...idempotencyRepositoryCodes,
 	...transferRepositoryCodes,
 } as const;

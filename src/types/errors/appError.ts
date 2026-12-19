@@ -7,6 +7,16 @@ import type {
 // Shape of one entry in the error catalogue (errors/errorCodes.ts).
 export type ErrorCode = { code: string; title: string; status: number };
 
+export type ProblemBody = {
+	type: string;
+	title: string;
+	status: number;
+	detail?: string;
+	instance: string;
+	code: string;
+	errors?: unknown;
+};
+
 // addContext's argument: one known location key per layer, each optional.
 export type ErrorContext = {
 	controller?: keyof typeof controllerCodes;

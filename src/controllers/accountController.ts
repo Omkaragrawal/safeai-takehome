@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 
+import { sendCreated } from 'controllers/idempotentCreate';
 import { AppError } from 'errors/AppError';
 import { serializeAccount, serializeDeposit } from 'helpers/serializers';
 import { accountSchemas } from 'schemas/accountSchemas';
@@ -18,8 +19,13 @@ export const accountController = {
 		next: NextFunction,
 	): Promise<void> {
 		try {
-			const account = await accountService.create(req.body);
-			res.status(201).json(serializeAccount(account));
+			const { name, startingBalance } = req.body;
+			await sendCreated(req, res, {
+				fingerprintFields: ['/accounts', name, startingBalance.toString()],
+				context: { controller: 'accounts.create' },
+				execute: async (executor): Promise<AccountResponse> =>
+					serializeAccount(await accountService.create(req.body, executor)),
+			});
 		} catch (error) {
 			next(AppError.from(error).addContext({ controller: 'accounts.create' }));
 		}
@@ -44,11 +50,23 @@ export const accountController = {
 	): Promise<void> {
 		try {
 			const id = accountSchemas.id.parse(req.params.id);
-			const { deposit, balance } = await accountService.deposit(
-				id,
-				req.body.amount,
-			);
-			res.status(201).json(serializeDeposit(deposit, balance));
+			const { amount } = req.body;
+			await sendCreated(req, res, {
+				fingerprintFields: [
+					'/accounts/:id/deposits',
+					id.toString(),
+					amount.toString(),
+				],
+				context: { controller: 'accounts.deposit' },
+				execute: async (executor): Promise<DepositResponse> => {
+					const { deposit, balance } = await accountService.deposit(
+						id,
+						amount,
+						executor,
+					);
+					return serializeDeposit(deposit, balance);
+				},
+			});
 		} catch (error) {
 			next(AppError.from(error).addContext({ controller: 'accounts.deposit' }));
 		}

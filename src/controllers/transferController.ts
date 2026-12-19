@@ -1,8 +1,12 @@
 import type { NextFunction, Request, Response } from 'express';
 
+import { sendCreated } from 'controllers/idempotentCreate';
 import { AppError } from 'errors/AppError';
 import { serializeTransfer } from 'helpers/serializers';
-import { transferService } from 'services/transferService';
+import {
+	assertDifferentAccounts,
+	transferService,
+} from 'services/transferService';
 import type { CreateTransferBody, TransferResponse } from 'types/http/transfer';
 
 export const transferController = {
@@ -12,8 +16,21 @@ export const transferController = {
 		next: NextFunction,
 	): Promise<void> {
 		try {
-			const transfer = await transferService.create(req.body);
-			res.status(201).json(serializeTransfer(transfer));
+			const { fromAccountId, toAccountId, amount } = req.body;
+			assertDifferentAccounts(req.body);
+			await sendCreated(req, res, {
+				fingerprintFields: [
+					'/transfers',
+					fromAccountId.toString(),
+					toAccountId.toString(),
+					amount.toString(),
+				],
+				context: { controller: 'transfers.create' },
+				execute: async (executor): Promise<TransferResponse> => {
+					const transfer = await transferService.create(req.body, executor);
+					return serializeTransfer(transfer);
+				},
+			});
 		} catch (error) {
 			next(AppError.from(error).addContext({ controller: 'transfers.create' }));
 		}

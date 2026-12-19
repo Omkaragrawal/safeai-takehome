@@ -12,15 +12,25 @@ import { MAX_INT64 } from 'types/constants/database';
 import type { Transfer } from 'types/database/transfer';
 import type { CreateTransferBody } from 'types/http/transfer';
 
+export const assertDifferentAccounts = ({
+	fromAccountId,
+	toAccountId,
+}: CreateTransferBody): void => {
+	if (fromAccountId === toAccountId) {
+		throw new AppError(ErrorCodes.SAME_ACCOUNT_TRANSFER).addContext({
+			service: 'transfers.create',
+		});
+	}
+};
+
 class TransferService extends BaseService {
 	@withContext('transfers.create')
 	public async create(
-		{ fromAccountId, toAccountId, amount }: CreateTransferBody,
+		body: CreateTransferBody,
 		executor: Knex = db,
 	): Promise<Transfer> {
-		if (fromAccountId === toAccountId) {
-			throw new AppError(ErrorCodes.SAME_ACCOUNT_TRANSFER);
-		}
+		assertDifferentAccounts(body);
+		const { fromAccountId, toAccountId, amount } = body;
 		// Knex rolls back when the handler throws or rejects.
 		return executor.transaction(async (trx) => {
 			const accounts = await accountRepository.findByIds(trx, [

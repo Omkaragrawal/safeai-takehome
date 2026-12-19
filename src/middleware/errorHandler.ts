@@ -2,6 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 
 import { AppError } from 'errors/AppError';
 import { ErrorCodes } from 'errors/errorCodes';
+import { problemContentType, serializeProblem } from 'errors/serializeProblem';
 
 // The single response formatter. It decides nothing: every status, title and code
 // comes from AppError.from, and undefined keys drop out of the JSON.
@@ -20,16 +21,8 @@ export const errorHandler = (
 	}
 	res
 		.status(e.status)
-		.type('application/problem+json')
-		.json({
-			type: 'about:blank',
-			title: e.title,
-			status: e.status,
-			detail: e.detail,
-			instance: req.originalUrl,
-			code: e.code,
-			errors: e.errors,
-		});
+		.type(problemContentType)
+		.json(serializeProblem(e, req.originalUrl));
 };
 /* eslint-enable @typescript-eslint/max-params */
 
