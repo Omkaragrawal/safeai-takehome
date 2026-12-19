@@ -72,7 +72,8 @@ docker run --rm -p 10000:10000 -e PORT=10000 -e DB_CLIENT=pg -e PG_URL='postgres
 ```
 
 CI builds this image and runs it against Postgres 17 on every pull request (`scripts/smoke.ts`: writes,
-refusals, an idempotent replay, then a container restart and a read-back).
+refusals, an idempotent replay, then a container restart and a read-back), then runs `scripts/races.ts`
+against it (see Concurrency below).
 
 ## API
 
@@ -154,7 +155,9 @@ every pull request, and `npm audit` for high or critical advisories as its own j
 **Concurrency, honestly.** The concurrency tests fire up to 200 requests at once and check that no money
 is created or lost and that no balance goes negative. On SQLite all transactions queue on one connection,
 so these tests prove the logic is right under interleaved requests, not that it survives true parallel
-database races.
+database races. Those are covered on Postgres by `scripts/races.ts`, which CI runs against the Docker image:
+three rounds of 40 opposite-direction transfers between two accounts and 20 parallel requests sharing one
+`Idempotency-Key`, each expecting every reply to be 201 and the money to move exactly once.
 
 ## How it was built
 
@@ -174,11 +177,12 @@ cases, and Codex wrote the tests and the fixes they exposed.
 
 ## One thing I'd change
 
-Run the whole suite on Postgres in CI. SQLite serialises everything, so it cannot show two real races
-that Postgres would: opposite transfers (A→B and B→A) can deadlock because the debit runs before the
-credit, and two requests with one new idempotency key can both miss the lookup. The fixes are small and
-marked as `shortcut:` comments (lock both accounts in id order; take an advisory lock on the key), but
-without a Postgres run they would be untested.
+Run the whole suite on Postgres in CI. SQLite serialises everything, so it hid two real races that the
+live test on Postgres found: opposite transfers (A→B and B→A) deadlocked, and parallel requests with one
+new idempotency key all missed the lookup and all but one failed with a 500. Both are fixed: a transfer
+locks both accounts in id order before changing either balance, and a request whose key was saved first
+by a parallel request rolls back and runs once more, replaying the stored reply. `scripts/races.ts` checks
+both on Postgres, but the 351 tests still run only on SQLite.
 
 ## frty2
 
