@@ -36,9 +36,10 @@ The repo ships a [`Dockerfile`](Dockerfile) and a Render Blueprint ([`render.yam
 web service backed by your own Postgres. The app runs the migrations itself on every boot, so an empty
 database is all it needs.
 
-1. **Postgres.** Create an empty database on any managed Postgres and copy its connection URL, ending in
-   `?sslmode=require`, e.g. `postgres://user:password@host:5432/wallet?sslmode=require`. Keep it secret:
-   it goes only into Render's dashboard, never into the repo.
+1. **Postgres.** Create an empty database on any managed Postgres and copy the connection URL your
+   provider shows (it starts with `postgres://` and holds the user and password), then add
+   `?sslmode=require` to its end. Keep it secret: it goes only into Render's dashboard, never into the
+   repo.
 2. **Render.** In the Render dashboard choose **New → Blueprint**, connect this GitHub repository and pick
    the branch to deploy. Render reads `render.yaml` and asks for `PG_URL`: paste the URL from step 1, then
    apply. The service builds the image and starts; its URL looks like `https://safeai-wallet.onrender.com`.

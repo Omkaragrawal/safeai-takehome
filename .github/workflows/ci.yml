@@ -55,7 +55,8 @@ jobs:
       postgres:
         image: postgres:17
         env:
-          POSTGRES_PASSWORD: postgres
+          # This throwaway CI database trusts local connections, so no credential lives in the repo.
+          POSTGRES_HOST_AUTH_METHOD: trust
           POSTGRES_DB: wallet
         ports:
           - 5432:5432
@@ -80,7 +81,7 @@ jobs:
         run: |
           docker run --detach --name wallet --network host \
             -e DB_CLIENT=pg \
-            -e PG_URL=postgres://postgres:postgres@localhost:5432/wallet \
+            -e PG_URL=postgres://postgres@localhost:5432/wallet \
             -e PORT=10000 wallet
       - name: Smoke test writes and restart persistence
         run: |
