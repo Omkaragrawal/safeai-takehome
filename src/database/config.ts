@@ -53,7 +53,21 @@ const config: Knex.Config =
 			connection: { filename: sqliteFile },
 			useNullAsDefault: true,
 			// :memory: data lives in one connection; pin the pool to it (knex's SQLite default, made explicit)
-			...(sqliteFile === ':memory:' ? { pool: { min: 1, max: 1 } } : {}),
+			pool: {
+				...(sqliteFile === ':memory:' ? { min: 1, max: 1 } : {}),
+				afterCreate: (
+					connection: { pragma: (statement: string) => unknown },
+					done: (error: unknown, connection: unknown) => void,
+				): void => {
+					try {
+						connection.pragma('foreign_keys = ON');
+					} catch (error) {
+						done(error, connection);
+						return;
+					}
+					done(null, connection);
+				},
+			},
 			...shared,
 		};
 
