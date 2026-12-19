@@ -47,3 +47,59 @@ jobs:
           node-version: '26.14'
       - name: Audit production dependencies
         run: npm audit --omit=dev --audit-level=high
+
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: wallet
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d wallet"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26.14'
+          cache: npm
+      - name: Install dependencies
+        env:
+          CI: true
+        run: npm ci
+      - name: Build wallet image
+        run: docker build -t wallet .
+      - name: Start wallet on Postgres
+        run: |
+          docker run --detach --name wallet --network host \
+            -e DB_CLIENT=pg \
+            -e PG_URL=postgres://postgres:postgres@localhost:5432/wallet \
+            -e PORT=10000 wallet
+      - name: Smoke test writes and restart persistence
+        run: |
+          base_url=http://localhost:10000
+          wait_for_wallet() {
+            timeout 60s bash -c '
+              until curl --silent --output /dev/null --max-time 2 "$1/accounts/1"; do
+                sleep 1
+              done
+            ' _ "$base_url" || { echo "Wallet did not respond within 60 seconds" >&2; return 1; }
+          }
+
+          wait_for_wallet
+          ids=$(npx tsx scripts/smoke.ts "$base_url" write)
+          read -r a_id b_id transfer_id < <(jq -er '[.aId, .bId, .transferId] | @tsv' <<< "$ids")
+
+          docker restart --time 30 wallet
+          wait_for_wallet
+          SMOKE_TRANSFER_ID="$transfer_id" npx tsx scripts/smoke.ts "$base_url" read "$a_id" "$b_id"
+      - name: Print wallet logs on failure
+        if: failure()
+        run: docker logs wallet || true
