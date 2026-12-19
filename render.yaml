@@ -2,6 +2,8 @@ services:
   - type: web
     runtime: docker
     plan: free
+    # Nearest Render region to the Postgres it uses (Aiven, DigitalOcean Bangalore).
+    region: singapore
     name: safeai-wallet
     dockerfilePath: ./Dockerfile
     envVars:
