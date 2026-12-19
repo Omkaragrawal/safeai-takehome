@@ -101,6 +101,8 @@ jobs:
           docker restart --time 30 wallet
           wait_for_wallet
           SMOKE_TRANSFER_ID="$transfer_id" npx tsx scripts/smoke.ts "$base_url" read "$a_id" "$b_id"
+      - name: Race checks (deadlocks, shared Idempotency-Key)
+        run: npx tsx scripts/races.ts http://localhost:10000
       - name: Print wallet logs on failure
         if: failure()
         run: docker logs wallet || true

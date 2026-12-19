@@ -111,7 +111,7 @@ export abstract class BaseRepository<
 	}
 
 	// '*' plus a CAST-to-text alias for each bigint column, so reads stay exact.
-	private selectColumns(executor: Knex): (string | Knex.Raw)[] {
+	protected selectColumns(executor: Knex): (string | Knex.Raw)[] {
 		return [
 			'*',
 			...this.bigintColumns.map((column) =>

@@ -10,14 +10,14 @@ import type { StoredResponse } from 'types/database/idempotencyKey';
 
 class IdempotencyService extends BaseService {
 	@withContext('idempotency.run')
-	public run(
+	public async run(
 		key: string,
 		fingerprint: string,
 		execute: (trx: Knex.Transaction) => Promise<StoredResponse>,
 	): Promise<StoredResponse> {
-		return db.transaction(async (trx) => {
-			// shortcut: Postgres needs a transaction-scoped advisory lock (or
-			// insert-first on the primary key) before concurrent same-key lookups.
+		const runTransaction = async (
+			trx: Knex.Transaction,
+		): Promise<StoredResponse> => {
 			const stored = await idempotencyRepository.findByKey(trx, key);
 			if (stored !== undefined) {
 				if (stored.request_fingerprint !== fingerprint) {
@@ -33,7 +33,25 @@ class IdempotencyService extends BaseService {
 				...response,
 			});
 			return response;
-		});
+		};
+
+		try {
+			return await db.transaction(runTransaction);
+		} catch (error) {
+			const cause: unknown =
+				error instanceof AppError ? error.cause : undefined;
+			if (
+				typeof cause === 'object' &&
+				cause !== null &&
+				'code' in cause &&
+				cause.code === '23505'
+			) {
+				// Another request with this key saved first and our work was rolled
+				// back: run once more, which now finds and replays its stored reply.
+				return db.transaction(runTransaction);
+			}
+			throw error;
+		}
 	}
 }
 
