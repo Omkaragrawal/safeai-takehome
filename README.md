@@ -21,12 +21,52 @@ in flight, closes the database and exits 0. If you have a `wallet.sqlite3` from 
 | `PORT`         | `3000`                                           | `0` picks a free port; the log line shows the one it bound      |
 | `SQLITE_FILE`  | `./wallet.sqlite3` (`:memory:` under `npm test`) | where the data lives                                            |
 | `CORS_ORIGINS` | none                                             | comma-separated exact origins allowed to call it from a browser |
+| `DB_CLIENT`    | `sqlite`                                         | `pg` to use Postgres instead                                    |
+| `PG_URL`       | none                                             | Postgres connection URL, used when `DB_CLIENT=pg`               |
 
 Tests (in memory, no setup):
 
 ```sh
 npm test
 ```
+
+## Deploy on Render (free)
+
+The repo ships a [`Dockerfile`](Dockerfile) and a Render Blueprint ([`render.yaml`](render.yaml)) for a free
+web service backed by your own Postgres. The app runs the migrations itself on every boot, so an empty
+database is all it needs.
+
+1. **Postgres.** Create an empty database on any managed Postgres and copy its connection URL, ending in
+   `?sslmode=require`, e.g. `postgres://user:password@host:5432/wallet?sslmode=require`. Keep it secret:
+   it goes only into Render's dashboard, never into the repo.
+2. **Render.** In the Render dashboard choose **New → Blueprint**, connect this GitHub repository and pick
+   the branch to deploy. Render reads `render.yaml` and asks for `PG_URL`: paste the URL from step 1, then
+   apply. The service builds the image and starts; its URL looks like `https://safeai-wallet.onrender.com`.
+3. **Check it.**
+
+   ```sh
+   curl -s -X POST https://<your-service>.onrender.com/accounts \
+     -H 'content-type: application/json' -d '{"name":"Asha","startingBalance":"1000"}'
+   ```
+
+Things to know about the free tier:
+
+- It sleeps after 15 minutes without traffic, and the first request after that takes about a minute. A
+  free uptime monitor that calls the URL every 10 minutes keeps it awake; one service running all month
+  fits in the free 750 hours.
+- The service runs in Render's default region (Oregon). If your Postgres is elsewhere, add a `region:`
+  line to `render.yaml` before creating the Blueprint, so every query does not cross an ocean.
+- Data lives in Postgres, so it survives restarts, redeploys and sleep.
+
+To run the same image locally against Postgres:
+
+```sh
+docker build -t wallet .
+docker run --rm -p 10000:10000 -e PORT=10000 -e DB_CLIENT=pg -e PG_URL='postgres://…' wallet
+```
+
+CI builds this image and runs it against Postgres 17 on every pull request (`scripts/smoke.ts`: writes,
+refusals, an idempotent replay, then a container restart and a read-back).
 
 ## API
 
