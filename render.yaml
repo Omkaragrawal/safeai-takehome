@@ -1,0 +1,14 @@
+services:
+  - type: web
+    runtime: docker
+    plan: free
+    name: safeai-wallet
+    dockerfilePath: ./Dockerfile
+    maxShutdownDelaySeconds: 30
+    envVars:
+      - key: DB_CLIENT
+        value: pg
+      - key: NODE_ENV
+        value: production
+      - key: PG_URL
+        sync: false

@@ -1,0 +1,17 @@
+# Send only runtime files and the npm prepare script to the builder.
+**
+!package.json
+!package-lock.json
+!tsconfig.json
+!knexfile.ts
+!.husky/install.mjs
+!src/
+
+# Exclude local artifacts even if placed under src.
+**/.env
+**/.env.*
+**/*.sqlite3
+**/*.log
+**/AGENTS.md
+**/CLAUDE.md
+**/MISTAKES.md
