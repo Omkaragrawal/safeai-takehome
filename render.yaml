@@ -4,7 +4,6 @@ services:
     plan: free
     name: safeai-wallet
     dockerfilePath: ./Dockerfile
-    maxShutdownDelaySeconds: 30
     envVars:
       - key: DB_CLIENT
         value: pg
