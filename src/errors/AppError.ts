@@ -94,6 +94,17 @@ export class AppError extends Error {
 				cause: error,
 			});
 		}
+		// body-parser sets status on zlib errors without adding a body error type.
+		if (
+			status === ErrorCodes.MALFORMED_JSON.status &&
+			error instanceof Error &&
+			'code' in error &&
+			(error.code === 'Z_DATA_ERROR' || error.code === 'Z_BUF_ERROR')
+		) {
+			return new AppError(ErrorCodes.MALFORMED_JSON, undefined, {
+				cause: error,
+			});
+		}
 		if (typeof status === 'number' && status >= 400 && status < 500) {
 			return new AppError(ErrorCodes.VALIDATION_FAILED, undefined, {
 				cause: error,

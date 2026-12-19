@@ -102,7 +102,15 @@ export async function walletSnapshot(db: Knex): Promise<unknown[]> {
 export async function rawRequest(
 	server: Server,
 	path: string,
-	options?: { json: string; headers?: Record<string, string> },
+	options?: {
+		json?: string;
+		headers?: Record<string, string>;
+		method?: string;
+		body?: Buffer;
+		chunked?: boolean;
+		omitContentType?: boolean;
+		headerLines?: string[];
+	},
 ): Promise<{
 	status: number | undefined;
 	headers: IncomingHttpHeaders;
@@ -113,21 +121,36 @@ export async function rawRequest(
 	if (address === null || typeof address === 'string') {
 		throw new Error('Expected a listening HTTP server on a TCP port');
 	}
+	const body = options?.body ?? options?.json;
+	const headers = {
+		...(body === undefined || options?.omitContentType ?
+			{}
+		:	{ 'Content-Type': 'application/json' }),
+		...(options?.chunked ? { 'Transfer-Encoding': 'chunked' } : {}),
+		...(body === undefined || options?.chunked ?
+			{}
+		:	{ 'Content-Length': Buffer.byteLength(body) }),
+		...options?.headers,
+	};
 	return new Promise((resolve, reject): void => {
 		const req = request(
 			{
 				hostname: '127.0.0.1',
 				port: address.port,
 				path,
-				method: options === undefined ? 'GET' : 'POST',
+				method: options?.method ?? (options === undefined ? 'GET' : 'POST'),
 				headers:
-					options === undefined ?
-						{}
-					:	{
-							'Content-Type': 'application/json',
-							'Content-Length': Buffer.byteLength(options.json),
-							...options.headers,
-						},
+					options?.headerLines === undefined ?
+						headers
+					:	[
+							'Host',
+							`127.0.0.1:${address.port}`,
+							...Object.entries(headers).flatMap(([name, value]): string[] => [
+								name,
+								String(value),
+							]),
+							...options.headerLines,
+						],
 			},
 			(res): void => {
 				let text = '';
@@ -152,6 +175,6 @@ export async function rawRequest(
 			},
 		);
 		req.on('error', reject);
-		req.end(options?.json);
+		req.end(body);
 	});
 }
