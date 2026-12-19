@@ -1,0 +1,15 @@
+{
+  "trailingComma": "all",
+  "singleQuote": true,
+  "printWidth": 80,
+  "semi": true,
+  "useTabs": true,
+  "tabWidth": 2,
+  "quoteProps": "consistent",
+  "bracketSpacing": true,
+  "arrowParens": "always",
+  "plugins": [],
+  "endOfLine": "auto",
+  "experimentalTernaries": true,
+  "objectWrap": "collapse"
+}

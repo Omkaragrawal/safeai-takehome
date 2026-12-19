@@ -1,0 +1,111 @@
+{
+	"name": "safeai-takehome",
+	"version": "0.0.0",
+	"private": "true",
+	"description": "This is a repository which contains submission code by Omkar for take home assignment for SafeAI",
+	"homepage": "https://github.com/Omkaragrawal/safeai-takehome#readme",
+	"bugs": {
+		"url": "https://github.com/Omkaragrawal/safeai-takehome/issues"
+	},
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Omkaragrawal/safeai-takehome.git"
+	},
+	"license": "Unlicense",
+	"author": "OMKAR AGRAWAL <omkaragrawal.dev>",
+	"type": "module",
+	"scripts": {
+		"commit": "git-cz",
+		"db:reset": "knex migrate:rollback --all --knexfile knexfile.ts && npm run db:setup",
+		"db:setup": "npm run migration:latest && npm run seed:run",
+		"dev": "tsx watch src/index.ts",
+		"format": "prettier --write .",
+		"lint": "eslint .",
+		"lint:fix": "eslint . --fix",
+		"migration:down": "knex migrate:down --knexfile knexfile.ts",
+		"migration:latest": "knex migrate:latest --knexfile knexfile.ts",
+		"migration:list": "knex migrate:list --knexfile knexfile.ts",
+		"migration:make": "knex migrate:make --knexfile knexfile.ts -x ts",
+		"migration:rollback": "knex migrate:rollback --knexfile knexfile.ts",
+		"migration:status": "knex migrate:status --knexfile knexfile.ts",
+		"migration:up": "knex migrate:up --knexfile knexfile.ts",
+		"prepare": "node .husky/install.mjs",
+		"release": "standard-version",
+		"release:mock": "standard-version --dry-run",
+		"seed:make": "knex seed:make --knexfile knexfile.ts -x ts",
+		"seed:run": "knex seed:run --knexfile knexfile.ts",
+		"seed:run:file": "knex seed:run --knexfile knexfile.ts --specific",
+		"start": "tsx src/index.ts",
+		"test": "vitest run",
+		"test:coverage": "vitest run --coverage",
+		"test:watch": "vitest",
+		"typecheck": "tsc --noEmit"
+	},
+	"allowScripts": {
+		"better-sqlite3@13.2.0": false,
+		"esbuild@0.28.2": true
+	},
+	"config": {
+		"commitizen": {
+			"path": "./node_modules/cz-conventional-changelog"
+		}
+	},
+	"dependencies": {
+		"better-sqlite3": "^13.2.0",
+		"bignumber.js": "^11.1.5",
+		"compression": "^1.8.2",
+		"cors": "^2.8.6",
+		"express": "^5.3.0",
+		"helmet": "^8.3.0",
+		"knex": "^3.3.0",
+		"luxon": "^3.7.2",
+		"morgan": "^1.12.1",
+		"nanoid": "^6.0.2",
+		"pg": "^8.23.1",
+		"response-time": "^2.3.4",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@commitlint/cli": "^21.3.0",
+		"@commitlint/config-conventional": "^21.3.0",
+		"@eslint/js": "^10.0.1",
+		"@stylistic/eslint-plugin": "^6.0.1",
+		"@types/compression": "^1.8.1",
+		"@types/cors": "^2.8.19",
+		"@types/express": "^5.0.6",
+		"@types/luxon": "^3.7.6",
+		"@types/morgan": "^1.9.10",
+		"@types/node": "^26.6.11",
+		"@types/pg": "^8.23.1",
+		"@types/response-time": "^2.3.9",
+		"@types/supertest": "^7.2.1",
+		"@vitest/coverage-v8": "^5.1.2",
+		"eslint": "^10.16.0",
+		"eslint-config-prettier": "^10.1.9",
+		"eslint-import-resolver-typescript": "^4.4.6",
+		"eslint-plugin-import-x": "^4.19.0",
+		"git-cz": "^4.9.0",
+		"globals": "^17.15.0",
+		"husky": "^9.1.7",
+		"lint-staged": "^17.7.0",
+		"prettier": "^3.10.2",
+		"sort-package-json": "^4.1.0",
+		"standard-version": "^9.5.0",
+		"supertest": "^7.3.2",
+		"tsx": "^4.23.15",
+		"typescript": "^6.0.3",
+		"typescript-eslint": "^8.74.0",
+		"vitest": "^5.1.2"
+	},
+	"engines": {
+		"node": ">=26.14.0",
+		"npm": ">=11.21.3"
+	},
+	"devEngines": {
+		"packageManager": {
+			"name": "npm",
+			"version": "^11.20.0",
+			"onFail": "error"
+		}
+	}
+}
