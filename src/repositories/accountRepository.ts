@@ -21,6 +21,7 @@ class AccountRepository extends BaseRepository<
 		insert: 'accounts.insert',
 		insertMany: 'accounts.insertMany',
 		findById: 'accounts.findById',
+		findByIds: 'accounts.findByIds',
 	} as const;
 
 	@withContext('accounts.addToBalance')
@@ -41,6 +42,21 @@ class AccountRepository extends BaseRepository<
 			);
 		const row = rows.at(0);
 		return row === undefined ? undefined : BigInt(row.balance_text);
+	}
+
+	@withContext('accounts.subtractFromBalance')
+	public async subtractFromBalance(
+		executor: Knex.Transaction,
+		id: bigint,
+		amount: bigint,
+	): Promise<number> {
+		return executor(this.table)
+			.whereRaw('id = ? AND balance >= ?', [id.toString(), amount.toString()])
+			.update(
+				this.stampUpdate(executor, {
+					balance: executor.raw('balance - ?', [amount.toString()]),
+				}),
+			);
 	}
 }
 

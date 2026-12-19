@@ -23,6 +23,7 @@ class DepositRepository extends BaseRepository<
 		insert: 'deposits.insert',
 		insertMany: 'deposits.insertMany',
 		findById: 'deposits.findById',
+		findByIds: 'deposits.findByIds',
 	} as const;
 }
 

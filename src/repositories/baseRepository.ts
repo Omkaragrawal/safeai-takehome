@@ -45,11 +45,12 @@ export abstract class BaseRepository<
 
 	protected abstract readonly bigintColumns: readonly (keyof TRow & string)[];
 
-	// One location code per base method; a table needs all three even if unused.
+	// Each table supplies a location code for every base method, even if unused.
 	protected abstract readonly codes: {
 		insert: RepositoryCode;
 		insertMany: RepositoryCode;
 		findById: RepositoryCode;
+		findByIds: RepositoryCode;
 	};
 
 	// Every UPDATE must go through this helper so it sets updated_at in one place.
@@ -92,6 +93,20 @@ export abstract class BaseRepository<
 			return row === undefined ? undefined : (
 					assignBigintColumns<TRow>(row, this.bigintColumns)
 				);
+		});
+	}
+
+	public findByIds(executor: Knex, ids: readonly bigint[]): Promise<TRow[]> {
+		return runWithContext(this, this.codes.findByIds, async () => {
+			const rows = await executor(this.table)
+				.whereIn(
+					'id',
+					ids.map((id) => id.toString()),
+				)
+				.select<Record<string, unknown>[]>(this.selectColumns(executor));
+			return rows.map((row) =>
+				assignBigintColumns<TRow>(row, this.bigintColumns),
+			);
 		});
 	}
 
