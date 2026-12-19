@@ -85,6 +85,20 @@ export class AppError extends Error {
 				cause: error,
 			});
 		}
+		const status =
+			typeof error === 'object' && error !== null && 'status' in error ?
+				error.status
+			:	undefined;
+		if (status === ErrorCodes.UNSUPPORTED_MEDIA_TYPE.status) {
+			return new AppError(ErrorCodes.UNSUPPORTED_MEDIA_TYPE, undefined, {
+				cause: error,
+			});
+		}
+		if (typeof status === 'number' && status >= 400 && status < 500) {
+			return new AppError(ErrorCodes.VALIDATION_FAILED, undefined, {
+				cause: error,
+			});
+		}
 		return new AppError(ErrorCodes.INTERNAL, undefined, { cause: error });
 	}
 }

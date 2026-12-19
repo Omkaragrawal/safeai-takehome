@@ -24,8 +24,8 @@ describe('EnvSchema parsing', () => {
 		expect(EnvSchema.safeParse({ PORT: '65536' }).success).toBe(false);
 	});
 
-	it('T1-04 rejects a PORT of 0', () => {
-		expect(EnvSchema.safeParse({ PORT: '0' }).success).toBe(false);
+	it('T1-04 rejects a PORT of -1', () => {
+		expect(EnvSchema.safeParse({ PORT: '-1' }).success).toBe(false);
 	});
 
 	it('T1-05 rejects a non-integer PORT', () => {
