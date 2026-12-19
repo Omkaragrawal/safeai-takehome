@@ -12,7 +12,15 @@ npm ci && npm start
 ```
 
 The server listens on `http://localhost:3000` and keeps its data in `./wallet.sqlite3`, so it survives a
-restart. Every boot runs the migrations. Set `SQLITE_FILE` to use another file.
+restart. Every boot runs the migrations. `SIGTERM` or `Ctrl+C` stops it cleanly: it finishes the requests
+in flight, closes the database and exits 0. If you have a `wallet.sqlite3` from before the
+`created_at`/`updated_at` change, delete it first; the migrations were edited in place before release.
+
+| Variable       | Default                                          | Meaning                                                         |
+| -------------- | ------------------------------------------------ | --------------------------------------------------------------- |
+| `PORT`         | `3000`                                           | `0` picks a free port; the log line shows the one it bound      |
+| `SQLITE_FILE`  | `./wallet.sqlite3` (`:memory:` under `npm test`) | where the data lives                                            |
+| `CORS_ORIGINS` | none                                             | comma-separated exact origins allowed to call it from a browser |
 
 Tests (in memory, no setup):
 
@@ -40,39 +48,62 @@ curl -s -X POST localhost:3000/transfers -H 'content-type: application/json' \
   -d '{"fromAccountId":"<asha>","toAccountId":"<ravi>","amount":"250"}'
 ```
 
-Errors are `application/problem+json` with a `code` of the form `WL-<ctrl>-<svc>-<repo>-<err>`:
+A request body must be `application/json` and at most 100 kB. A name is trimmed, then must be 1–100
+Unicode characters with no control characters. Every reply carries `Cache-Control: no-store`.
+
+Errors are `application/problem+json` with a `code` of the form `WL-<ctrl>-<svc>-<repo>-<err>` and an
+`instance` (the path, without any query string):
 
 | Suffix | Status | Meaning                                                   |
 | ------ | ------ | --------------------------------------------------------- |
+| `-001` | 404    | no such route                                             |
 | `-002` | 400    | invalid body, path id or `Idempotency-Key`                |
-| `-003` | 400    | malformed JSON                                            |
+| `-003` | 400    | malformed JSON (or a body that claims gzip but is not)    |
+| `-004` | 413    | body over 100 kB                                          |
 | `-005` | 404    | account not found (a transfer's `detail` names the field) |
 | `-006` | 400    | transfer to the same account                              |
 | `-007` | 422    | insufficient funds                                        |
 | `-008` | 422    | the balance would pass int64 max                          |
 | `-009` | 422    | idempotency key already used for a different request      |
+| `-010` | 415    | body is not `application/json`, or an unsupported charset |
+| `-000` | 500    | server fault (no internals in the reply; logged)          |
 
 When several apply, the first in this order wins: shape → same account → key reuse → not found (source
 first) → insufficient funds → balance limit.
 
 **Idempotency keys.** Every `POST` takes an optional `Idempotency-Key` (1–255 visible ASCII characters).
 The same key with the same request replays the stored reply byte for byte, refusals (404, 422) included;
-the same key with a different request is `-009`. Keys never expire and no 400 is stored. The effect and its
-stored reply commit in one transaction.
+the same key with a different request is `-009`. Keys never expire and no 400, 413, 415 or 500 is stored,
+so a client can fix the request or retry after a fault under the same key. The effect and its stored
+reply commit in one transaction.
 
 ## How it works
 
 - Each account stores its balance, and every change also writes a ledger entry (a deposit writes one, a
-  transfer writes −amount and +amount). The tests check after every money-moving case that each balance
-  equals the sum of its ledger entries and that all balances add up to all deposits. See
-  [ADR 0001](docs/adr/0001-stored-balance-plus-double-entry-ledger.md).
+  transfer writes −amount and +amount in one insert). Ledger entries, deposits, transfers and stored
+  replies are append-only; only an account's balance (and its `updated_at`) ever changes. The tests check
+  after every money-moving case that each balance equals the sum of its ledger entries and that all
+  balances add up to all deposits. See [ADR 0001](docs/adr/0001-stored-balance-plus-double-entry-ledger.md).
 - A balance only changes through a conditional `UPDATE` (`balance >= amount` for a debit,
   `balance <= MAX − amount` for a credit), inside the transaction that writes the ledger entries. A
-  refused transfer rolls back and leaves no trace.
+  refused transfer rolls back and leaves no trace. A transfer is 5 SQL statements; a replay is 1.
+- CORS is off unless `CORS_ORIGINS` lists origins; helmet's security headers are on every reply.
 - Stack: Express 5, Knex on better-sqlite3 (pg also wired), Zod 4, Vitest + supertest.
-- Domain terms are in [CONTEXT.md](CONTEXT.md); every test maps to a case in
-  [docs/test-cases.md](docs/test-cases.md) (226 tests: accounts, deposits, transfers, idempotency,
-  concurrency, restart).
+- Domain terms are in [CONTEXT.md](CONTEXT.md).
+
+## Tests
+
+Every test maps to a case in [docs/test-cases.md](docs/test-cases.md): 351 tests in all.
+
+- **W1–W6:** accounts, deposits, transfers, idempotency keys, concurrency, restart.
+- **Q1–Q7:** unit, integration (migrations, database constraints, faults injected mid-write), functional
+  journeys (including a 400-step seeded run checked against a model), boundary values, security (OWASP
+  API style: headers, leaks, size limits, media types, path tricks, prototype pollution, CORS, a secret
+  scan), reliability (faults, restarts, broken storage, graceful shutdown) and performance (exact SQL
+  statement counts per request, index-only query plans at 5,000 rows, a median latency budget).
+
+CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) runs lint, typecheck and the full suite on
+every pull request, and `npm audit` for high or critical advisories as its own job.
 
 **Concurrency, honestly.** The concurrency tests fire up to 200 requests at once and check that no money
 is created or lost and that no balance goes negative. On SQLite all transactions queue on one connection,
@@ -84,7 +115,16 @@ database races.
 I wrote the test-case list, Antigravity wrote a second one, and I merged them into
 `docs/test-cases.md`. Codex (GPT, extra-high effort) then wrote all the code, tests first and then the
 feature, one slice per pull request. I reviewed every diff, ran lint, typecheck and tests, and sent
-changes back (at most two review rounds per slice).
+changes back (at most three review rounds per slice). For the quality pass, one prompt went to Opus,
+Codex and Antigravity; their three lists are kept in `docs/test-case-sources/` and merged into the Q
+cases, and Codex wrote the tests and the fixes they exposed.
+
+## Not built
+
+- **Authentication and authorisation.** Anyone who knows an account id can read it and move its money. A
+  real deployment needs callers to authenticate and to own the accounts they touch, with idempotency keys
+  scoped per caller.
+- **Rate limiting.** Left to a gateway in front of the service.
 
 ## One thing I'd change
 
