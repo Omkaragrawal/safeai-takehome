@@ -33,7 +33,7 @@ class TransferService extends BaseService {
 		const { fromAccountId, toAccountId, amount } = body;
 		// Knex rolls back when the handler throws or rejects.
 		return executor.transaction(async (trx) => {
-			const accounts = await accountRepository.findByIds(trx, [
+			const accounts = await accountRepository.lockByIds(trx, [
 				fromAccountId,
 				toAccountId,
 			]);
@@ -47,8 +47,6 @@ class TransferService extends BaseService {
 				throw new AppError(ErrorCodes.ACCOUNT_NOT_FOUND, 'Unknown toAccountId');
 			}
 
-			// shortcut: Opposite-direction transfers can deadlock on Postgres.
-			// Lock rows in id order when Postgres is used for real.
 			const debited = await accountRepository.subtractFromBalance(
 				trx,
 				fromAccountId,

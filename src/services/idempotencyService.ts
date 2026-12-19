@@ -16,8 +16,7 @@ class IdempotencyService extends BaseService {
 		execute: (trx: Knex.Transaction) => Promise<StoredResponse>,
 	): Promise<StoredResponse> {
 		return db.transaction(async (trx) => {
-			// shortcut: Postgres needs a transaction-scoped advisory lock (or
-			// insert-first on the primary key) before concurrent same-key lookups.
+			await idempotencyRepository.lockByKey(trx, key);
 			const stored = await idempotencyRepository.findByKey(trx, key);
 			if (stored !== undefined) {
 				if (stored.request_fingerprint !== fingerprint) {

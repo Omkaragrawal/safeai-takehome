@@ -1,7 +1,10 @@
 import type { Knex } from 'knex';
 
 import { withContext } from 'errors/withContext';
-import { BaseRepository } from 'repositories/baseRepository';
+import {
+	assignBigintColumns,
+	BaseRepository,
+} from 'repositories/baseRepository';
 import type {
 	Account,
 	AccountInsert,
@@ -23,6 +26,24 @@ class AccountRepository extends BaseRepository<
 		findById: 'accounts.findById',
 		findByIds: 'accounts.findByIds',
 	} as const;
+
+	@withContext('accounts.lockByIds')
+	public async lockByIds(
+		trx: Knex.Transaction,
+		ids: readonly bigint[],
+	): Promise<Account[]> {
+		const rows = await trx(this.table)
+			.whereIn(
+				'id',
+				ids.map((id) => id.toString()),
+			)
+			.orderBy('id')
+			.forUpdate()
+			.select<Record<string, unknown>[]>(this.selectColumns(trx));
+		return rows.map((row) =>
+			assignBigintColumns<Account>(row, this.bigintColumns),
+		);
+	}
 
 	@withContext('accounts.addToBalance')
 	public async addToBalance(
