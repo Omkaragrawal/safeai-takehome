@@ -1,3 +1,6 @@
+import { Buffer } from 'node:buffer';
+import { request, type IncomingHttpHeaders, type Server } from 'node:http';
+
 import type { Knex } from 'knex';
 import type { Response } from 'supertest';
 import { expect } from 'vitest';
@@ -94,4 +97,61 @@ export async function walletSnapshot(db: Knex): Promise<unknown[]> {
 				.orderBy(table === 'idempotency_keys' ? 'key' : 'id');
 		}),
 	);
+}
+
+export async function rawRequest(
+	server: Server,
+	path: string,
+	options?: { json: string; headers?: Record<string, string> },
+): Promise<{
+	status: number | undefined;
+	headers: IncomingHttpHeaders;
+	body: unknown;
+	text: string;
+}> {
+	const address = server.address();
+	if (address === null || typeof address === 'string') {
+		throw new Error('Expected a listening HTTP server on a TCP port');
+	}
+	return new Promise((resolve, reject): void => {
+		const req = request(
+			{
+				hostname: '127.0.0.1',
+				port: address.port,
+				path,
+				method: options === undefined ? 'GET' : 'POST',
+				headers:
+					options === undefined ?
+						{}
+					:	{
+							'Content-Type': 'application/json',
+							'Content-Length': Buffer.byteLength(options.json),
+							...options.headers,
+						},
+			},
+			(res): void => {
+				let text = '';
+				res.setEncoding('utf8');
+				res.on('data', (chunk: string): void => {
+					text += chunk;
+				});
+				res.on('error', reject);
+				res.on('end', (): void => {
+					try {
+						const body: unknown = JSON.parse(text);
+						resolve({
+							status: res.statusCode,
+							headers: res.headers,
+							body,
+							text,
+						});
+					} catch (error) {
+						reject(error);
+					}
+				});
+			},
+		);
+		req.on('error', reject);
+		req.end(options?.json);
+	});
 }
